@@ -1,0 +1,135 @@
+{
+  "info": {
+    "name": "AI Customer Support Platform",
+    "description": "REST API collection for the AI Customer Support Platform.\nBase URL: http://localhost:8000",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url",   "value": "http://localhost:8000/api/v1" },
+    { "key": "session_id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "http://localhost:8000/", "host": ["localhost"], "port": "8000", "path": [""] }
+      }
+    },
+    {
+      "name": "Create session",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('session_id', json.session_id);",
+              "pm.test('Has session_id', () => pm.expect(json.session_id).to.be.a('string'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"user_id\": \"user_123\"\n}"
+        },
+        "url": { "raw": "{{base_url}}/sessions", "host": ["{{base_url}}"], "path": ["sessions"] }
+      }
+    },
+    {
+      "name": "Send message",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Has reply', () => pm.expect(json.reply).to.be.a('string'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"message\": \"What is your return policy?\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/sessions/{{session_id}}/messages",
+          "host": ["{{base_url}}"],
+          "path": ["sessions", "{{session_id}}", "messages"]
+        }
+      }
+    },
+    {
+      "name": "Get history",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Is array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/sessions/{{session_id}}/history",
+          "host": ["{{base_url}}"],
+          "path": ["sessions", "{{session_id}}", "history"]
+        }
+      }
+    },
+    {
+      "name": "Send message – session not found (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": { "exec": ["pm.test('Status 404', () => pm.response.to.have.status(404));"] }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"message\": \"Hello\"\n}" },
+        "url": {
+          "raw": "{{base_url}}/sessions/invalid-session-id/messages",
+          "host": ["{{base_url}}"],
+          "path": ["sessions", "invalid-session-id", "messages"]
+        }
+      }
+    },
+    {
+      "name": "Send message – empty body (422)",
+      "event": [
+        {
+          "listen": "test",
+          "script": { "exec": ["pm.test('Status 422', () => pm.response.to.have.status(422));"] }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"message\": \"\"\n}" },
+        "url": {
+          "raw": "{{base_url}}/sessions/{{session_id}}/messages",
+          "host": ["{{base_url}}"],
+          "path": ["sessions", "{{session_id}}", "messages"]
+        }
+      }
+    }
+  ]
+}
